@@ -1,5 +1,6 @@
 package pl.piomin.samples.account
 
+import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.*
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.springframework.beans.factory.annotation.Autowired
@@ -10,7 +11,7 @@ import org.springframework.core.ParameterizedTypeReference
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.expectBody
 import org.springframework.test.web.servlet.client.returnResult
-import org.testcontainers.containers.PostgreSQLContainer
+import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.rabbitmq.RabbitMQContainer
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -19,6 +20,7 @@ import pl.piomin.samples.account.client.DistributedTransactionStatus
 import pl.piomin.samples.account.domain.Account
 import pl.piomin.samples.account.repository.AccountRepository
 import pl.piomin.samples.account.service.EventBus
+import java.time.Duration
 
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -36,7 +38,7 @@ class AccountControllerTests {
     companion object {
         @Container
         @ServiceConnection
-        val container = PostgreSQLContainer<Nothing>("postgres:15")
+        val container = PostgreSQLContainer("postgres:15")
 
         @Container
         @ServiceConnection
@@ -85,6 +87,10 @@ class AccountControllerTests {
             .returnResult<Account>().responseBody!!
         Assertions.assertNotNull(account)
         Assertions.assertEquals(2000, account.balance)
+        // The response is sent before the asynchronous transaction commits
+        await().atMost(Duration.ofSeconds(15)).untilAsserted {
+            Assertions.assertEquals(2000, repository.findById(1).orElseThrow().balance)
+        }
     }
 
     @Test

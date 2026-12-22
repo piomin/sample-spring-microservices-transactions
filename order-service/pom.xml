@@ -109,22 +109,7 @@
                 <plugins>
                     <plugin>
                         <groupId>com.google.cloud.tools</groupId>
-                        <artifactId>jib-maven-plugin</artifactId>
-                        <version>3.5.3</version>
-                        <configuration>
-                            <to>
-                                <image>springboot/${project.artifactId}:${project.version}</image>
-                            </to>
-                        </configuration>
-                        <executions>
-                            <execution>
-                                <goals>
-                                    <goal>dockerBuild</goal>
-                                </goals>
-                                <phase>package</phase>
-                            </execution>
-                        </executions>
-                    </plugin>
+                        <artifactId>jib-maven-plugin</artifactId>                    </plugin>
                 </plugins>
             </build>
         </profile>

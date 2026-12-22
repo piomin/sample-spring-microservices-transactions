@@ -28,7 +28,7 @@ class AccountController(val repository: AccountRepository,
                 @RequestHeader("X-Transaction-ID") transactionId: String): Account {
         logger.info("Payment request received: {}", transactionId)
         service.payment(id, amount, transactionId)
-        return eventBus.receiveEvent(transactionId)!!.account
+        return eventBus.receiveEvent(transactionId).account
     }
 
     @PutMapping("/{id}/withdrawal/{amount}")
@@ -36,7 +36,7 @@ class AccountController(val repository: AccountRepository,
                    @RequestHeader("X-Transaction-ID") transactionId: String): Account {
         logger.info("Withdrawal request received: {}", transactionId)
         service.withdrawal(id, amount, transactionId)
-        return eventBus.receiveEvent(transactionId)!!.account
+        return eventBus.receiveEvent(transactionId).account
     }
 
 }

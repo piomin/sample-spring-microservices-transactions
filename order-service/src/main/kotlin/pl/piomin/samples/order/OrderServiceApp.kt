@@ -4,18 +4,17 @@ import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
 import org.springframework.cloud.client.loadbalancer.LoadBalanced
 import org.springframework.context.annotation.Bean
-import org.springframework.web.client.RestTemplate
-import pl.piomin.samples.order.service.EventBus
+import org.springframework.web.client.RestClient
 
 @SpringBootApplication
 class OrderServiceApp {
 
     @LoadBalanced
     @Bean
-    fun restTemplate(): RestTemplate = RestTemplate()
+    fun restClientBuilder(): RestClient.Builder = RestClient.builder()
 
     @Bean
-    fun eventBus(): EventBus = EventBus()
+    fun restClient(@LoadBalanced builder: RestClient.Builder): RestClient = builder.build()
 
 }
 

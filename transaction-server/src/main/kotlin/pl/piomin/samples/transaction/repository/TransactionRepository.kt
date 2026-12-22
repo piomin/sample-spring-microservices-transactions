@@ -2,15 +2,16 @@ package pl.piomin.samples.transaction.repository
 
 import org.springframework.stereotype.Repository
 import pl.piomin.samples.transaction.domain.DistributedTransaction
-import java.util.*
+import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
 
 @Repository
 class TransactionRepository {
 
-    val transactions = mutableListOf<DistributedTransaction>()
+    val transactions: MutableList<DistributedTransaction> = CopyOnWriteArrayList()
 
     fun findById(id: String): DistributedTransaction? {
-        return transactions.singleOrNull { it.id == id }
+        return transactions.firstOrNull { it.id == id }
     }
 
     fun findAll(): List<DistributedTransaction> {
@@ -29,9 +30,5 @@ class TransactionRepository {
             transactions[index] = transaction
         }
         return transaction
-    }
-
-    fun removeById(id: String): Boolean {
-        return transactions.removeIf { it.id == id }
     }
 }

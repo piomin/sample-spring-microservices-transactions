@@ -1,5 +1,6 @@
 package pl.piomin.samples.product
 
+import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.*
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.springframework.beans.factory.annotation.Autowired
@@ -8,7 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
-import org.testcontainers.containers.PostgreSQLContainer
+import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.rabbitmq.RabbitMQContainer
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -18,6 +19,7 @@ import pl.piomin.samples.product.domain.Product
 import pl.piomin.samples.product.listener.ProductTransactionEvent
 import pl.piomin.samples.product.repository.ProductRepository
 import pl.piomin.samples.product.service.EventBus
+import java.time.Duration
 
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -35,7 +37,7 @@ class ProductControllerTests {
     companion object {
         @Container
         @ServiceConnection
-        val container = PostgreSQLContainer<Nothing>("postgres:15")
+        val container = PostgreSQLContainer("postgres:15")
 
         @Container
         @ServiceConnection
@@ -69,9 +71,7 @@ class ProductControllerTests {
             .header("X-Transaction-ID", "0")
             .exchange()
             .expectStatus().isOk
-        val product = repository.findById(1)
-        Assertions.assertTrue(!product.isEmpty)
-        Assertions.assertEquals(90, product.get().count)
+        awaitCount(1, 90)
     }
 
     @Test
@@ -84,6 +84,7 @@ class ProductControllerTests {
             .header("X-Transaction-ID", "1")
             .exchange()
             .expectStatus().is2xxSuccessful
+        awaitCount(1, product.count - 5)
     }
 
     @Test
@@ -97,6 +98,13 @@ class ProductControllerTests {
             .exchange()
             .expectStatus().isOk
         Assertions.assertEquals(product.count, repository.findById(product.id!!).get().count)
+    }
+
+    // The response is sent before the asynchronous transaction commits
+    private fun awaitCount(id: Int, expected: Int) {
+        await().atMost(Duration.ofSeconds(15)).untilAsserted {
+            Assertions.assertEquals(expected, repository.findById(id).orElseThrow().count)
+        }
     }
 
 }
