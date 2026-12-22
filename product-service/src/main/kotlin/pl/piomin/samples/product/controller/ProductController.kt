@@ -19,7 +19,7 @@ class ProductController(val repository: ProductRepository,
     fun updateCount(@PathVariable id: Int, @PathVariable count: Int,
                     @RequestHeader("X-Transaction-ID") transactionId: String): Product {
         service.updateCount(id, count, transactionId)
-        return eventBus.receiveEvent(transactionId)!!.product
+        return eventBus.receiveEvent(transactionId).product
     }
 
 }

@@ -9,7 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
-import org.testcontainers.containers.PostgreSQLContainer
+import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.rabbitmq.RabbitMQContainer
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -37,7 +37,7 @@ class ProductControllerTests {
     companion object {
         @Container
         @ServiceConnection
-        val container = PostgreSQLContainer<Nothing>("postgres:15")
+        val container = PostgreSQLContainer("postgres:15")
 
         @Container
         @ServiceConnection

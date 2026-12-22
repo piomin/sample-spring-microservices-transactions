@@ -19,7 +19,7 @@ class AccountService(val repository: AccountRepository,
             transfer(id, amount, transactionId)
 
     fun withdrawal(id: Int, amount: Int, transactionId: String) =
-            transfer(id, (-1) * amount, transactionId)
+            transfer(id, -amount, transactionId)
 
     private fun transfer(id: Int, amount: Int, transactionId: String) {
         val account: Account = repository.findById(id).orElseThrow()

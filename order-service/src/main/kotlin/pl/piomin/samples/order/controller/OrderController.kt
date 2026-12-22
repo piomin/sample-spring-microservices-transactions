@@ -1,15 +1,13 @@
 package pl.piomin.samples.order.controller
 
 import org.springframework.context.ApplicationEventPublisher
-import org.springframework.http.HttpEntity
-import org.springframework.http.HttpHeaders
-import org.springframework.http.HttpMethod
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.client.RestTemplate
+import org.springframework.web.client.RestClient
+import org.springframework.web.client.body
 import pl.piomin.samples.order.client.Account
 import pl.piomin.samples.order.client.DistributedTransaction
 import pl.piomin.samples.order.client.Product
@@ -22,20 +20,25 @@ import kotlin.random.Random
 @RestController
 @RequestMapping("/orders")
 class OrderController(val repository: OrderRepository,
-                      val restTemplate: RestTemplate,
-                      var applicationEventPublisher: ApplicationEventPublisher) {
+                      val restClient: RestClient,
+                      val applicationEventPublisher: ApplicationEventPublisher) {
 
     @PostMapping
     @Transactional
     @Throws(OrderProcessingException::class)
     fun addAndRollback(@RequestBody order: Order) {
-        var transaction  = restTemplate.postForObject("http://transaction-server/transactions",
-                DistributedTransaction(), DistributedTransaction::class.java)
+        val transaction = restClient.post()
+            .uri("http://transaction-server/transactions")
+            .body(DistributedTransaction())
+            .retrieve()
+            .body<DistributedTransaction>()
         val orderSaved = repository.save(order)
         val product = updateProduct(transaction!!.id!!, order)
         val totalPrice = product.price * product.count
-        val accounts = restTemplate.getForObject("http://account-service/accounts/customer/{customerId}",
-                Array<Account>::class.java, order.customerId)
+        val accounts = restClient.get()
+            .uri("http://account-service/accounts/customer/{customerId}", order.customerId)
+            .retrieve()
+            .body<Array<Account>>()
         val account  = accounts!!.first { it.balance >= totalPrice}
         updateAccount(transaction.id!!, account.id, totalPrice)
         val r = Random.nextInt(100)
@@ -44,21 +47,17 @@ class OrderController(val repository: OrderRepository,
             throw OrderProcessingException()
     }
 
-    fun updateProduct(transactionId: String, order: Order): Product {
-        val headers = HttpHeaders()
-        headers.set("X-Transaction-ID", transactionId)
-        val entity: HttpEntity<*> = HttpEntity<Any>(headers)
-        val product = restTemplate.exchange("http://product-service/products/{id}/count/{count}",
-                HttpMethod.PUT, entity, Product::class.java, order.id, order.count)
-        return product.body!!
-    }
+    fun updateProduct(transactionId: String, order: Order): Product =
+        restClient.put()
+            .uri("http://product-service/products/{id}/count/{count}", order.id, order.count)
+            .header("X-Transaction-ID", transactionId)
+            .retrieve()
+            .body<Product>()!!
 
-    fun updateAccount(transactionId: String, accountId: Int, totalPrice: Int): Account {
-        val headers = HttpHeaders()
-        headers.set("X-Transaction-ID", transactionId)
-        val entity: HttpEntity<*> = HttpEntity<Any>(headers)
-        val account = restTemplate.exchange("http://account-service/accounts/{id}/withdrawal/{amount}",
-                HttpMethod.PUT, entity, Account::class.java, accountId, totalPrice)
-        return account.body!!
-    }
+    fun updateAccount(transactionId: String, accountId: Int, totalPrice: Int): Account =
+        restClient.put()
+            .uri("http://account-service/accounts/{id}/withdrawal/{amount}", accountId, totalPrice)
+            .header("X-Transaction-ID", transactionId)
+            .retrieve()
+            .body<Account>()!!
 }

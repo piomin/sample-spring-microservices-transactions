@@ -8,8 +8,8 @@ A distributed transaction coordination system for microservices using the **Saga
 
 ## Technology Stack
 
-- **Language**: Kotlin 2.1.21 on Java 21
-- **Framework**: Spring Boot 3.5.0, Spring Cloud 2025.0.0
+- **Language**: Kotlin 2.5.0, targeting Java 21
+- **Framework**: Spring Boot 4.2.0, Spring Cloud 2026.0.0
 - **Messaging**: RabbitMQ via Spring AMQP
 - **Database**: PostgreSQL 15 via Spring Data JPA
 - **Service Discovery**: Netflix Eureka
@@ -61,7 +61,7 @@ docker-compose up
 
 ### Communication Patterns
 
-- **Synchronous**: `@LoadBalanced` `RestTemplate` for REST calls between services
+- **Synchronous**: `@LoadBalanced` `RestClient` for REST calls between services
 - **Asynchronous**: RabbitMQ topic exchange `trx-events` for saga event coordination
 - **Internal**: Spring `ApplicationEventPublisher` → `EventBus` class → RabbitMQ
 
@@ -92,5 +92,5 @@ Docker Compose database credentials: user/password/db = `trx`/`trx123`/`trx`
 ## CI/CD
 
 CircleCI (`.circleci/config.yml`) runs two jobs:
-1. `test` — Maven test on Ubuntu with Java 21
+1. `test` — Maven test on the Ubuntu 22.04 machine image
 2. `analyze` — SonarCloud analysis (project: `piomin_sample-spring-microservices-transactions`)
